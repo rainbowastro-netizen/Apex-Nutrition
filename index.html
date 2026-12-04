@@ -194,13 +194,27 @@
                     <h2 class="text-xl md:text-2xl font-bold">Tableau de Bord</h2>
                     <p class="text-xs text-slate-400" id="dashTargetSubtitle">Objectif configuré : +0 kcal/jour</p>
                 </div>
-                <!-- Quick Weigh-In -->
-                <div class="flex items-center bg-expedition-cardBg border border-slate-700 rounded-lg p-1.5 space-x-2">
-                    <i class="fa-solid fa-weight-scale text-blue-400 pl-2 text-sm"></i>
-                    <input type="number" step="0.1" id="quickWeightInput" placeholder="Poids (kg)" class="w-24 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm text-white focus:outline-none focus:border-blue-500">
-                    <button type="button" onclick="saveQuickWeight()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded transition-colors">OK</button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Sélecteur de sous-vue Dashboard -->
+                    <div class="bg-slate-900 border border-slate-700 rounded-lg p-1 flex text-xs font-semibold">
+                        <button type="button" onclick="switchDashboardView('overview')" id="btnSubOverview" class="px-3 py-1 rounded-md bg-emerald-600 text-white transition-colors">
+                            Énergie & Poids
+                        </button>
+                        <button type="button" onclick="switchDashboardView('nutrilab')" id="btnSubNutrilab" class="px-3 py-1 rounded-md text-slate-400 hover:text-white transition-colors">
+                            Micros & Labo
+                        </button>
+                    </div>
+                    <!-- Quick Weigh-In -->
+                    <div class="flex items-center bg-expedition-cardBg border border-slate-700 rounded-lg p-1.5 space-x-2">
+                        <i class="fa-solid fa-weight-scale text-blue-400 pl-2 text-sm"></i>
+                        <input type="number" step="0.1" id="quickWeightInput" placeholder="Poids (kg)" class="w-24 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <button type="button" onclick="saveQuickWeight()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-3 py-1.5 rounded transition-colors">OK</button>
+                    </div>
                 </div>
             </div>
+
+            <!-- SOUS-VUE 1 : ÉNERGIE & POIDS (Contenu existant) -->
+            <div id="dash-sub-overview" class="space-y-6">
 
             <!-- Weight Goal Progress Banner (if goal configured) -->
             <div id="weightGoalBanner" class="hidden bg-gradient-to-r from-slate-800 to-slate-900 p-4 rounded-xl border border-blue-500/30 shadow-sm">
@@ -343,6 +357,97 @@
                     </div>
                 </div>
             </div>
+            </div> <!-- Fin dash-sub-overview -->
+
+            <!-- SOUS-VUE 2 : MICRO-NUTRITION, RADAR VERT/ROUGE & LABO STATS -->
+            <div id="dash-sub-nutrilab" class="hidden space-y-6">
+                
+                <!-- Barre de période + Score densité micronutritionnelle -->
+                <div class="bg-expedition-cardBg p-4 rounded-xl border border-slate-700 flex flex-wrap justify-between items-center gap-3">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs text-slate-400 font-medium">Période d'analyse :</span>
+                        <select id="nutriPeriodSelect" onchange="renderNutriLabDashboard()" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-white font-semibold">
+                            <option value="1">Aujourd'hui</option>
+                            <option value="7" selected>7 derniers jours (Moy/j)</option>
+                            <option value="30">30 derniers jours (Moy/j)</option>
+                            <option value="all">Tout l'historique (Moy/j)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center space-x-3 text-xs">
+                        <span class="bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300">
+                            Score Densité Micro : <strong id="microDensityScore" class="text-emerald-400 font-mono">-</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Radar Alimentaire Hebdomadaire (Visuel Vert vs Rouge) -->
+                <div class="bg-expedition-cardBg p-5 rounded-xl border border-slate-700 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center">
+                                <i class="fa-solid fa-compass text-emerald-400 mr-2"></i> Radar Ingrédients (Basé sur tes 7 derniers jours)
+                            </h3>
+                            <p class="text-[11px] text-slate-400">Suggestions dynamiques selon tes déficits et excès réels</p>
+                        </div>
+                        <span class="text-[10px] font-mono bg-slate-900 text-slate-400 px-2 py-1 rounded border border-slate-700" id="radarDaysCount">7j analysés</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Colonne Verte : À privilégier -->
+                        <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-4">
+                            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-3 flex items-center justify-between">
+                                <span><i class="fa-solid fa-circle-arrow-up mr-1.5"></i>À privilégier cette semaine</span>
+                                <span class="text-[10px] bg-emerald-500/15 px-2 py-0.5 rounded">Boost</span>
+                            </div>
+                            <div id="radarGreenCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <!-- Injecté par JS -->
+                            </div>
+                        </div>
+
+                        <!-- Colonne Rouge : À freiner -->
+                        <div class="bg-red-950/30 border border-red-500/30 rounded-xl p-4">
+                            <div class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3 flex items-center justify-between">
+                                <span><i class="fa-solid fa-circle-arrow-down mr-1.5"></i>À freiner cette semaine</span>
+                                <span class="text-[10px] bg-red-500/15 px-2 py-0.5 rounded">Modération</span>
+                            </div>
+                            <div id="radarRedCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <!-- Injecté par JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau de Bord Numérique : Vitamines, Minéraux & Composés Clés -->
+                <div class="bg-expedition-cardBg p-5 rounded-xl border border-slate-700 shadow-sm space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-700 pb-2.5">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center">
+                                <i class="fa-solid fa-microscope text-blue-400 mr-2"></i> Tableau Numérique des Micronutriments
+                            </h3>
+                            <p class="text-[11px] text-slate-400">Cibles calibrées athlète végétarien endurance / prise de masse (64–69 kg)</p>
+                        </div>
+                    </div>
+                    <div id="micronutrientsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                        <!-- 11 jauges injectées par JS -->
+                    </div>
+                </div>
+
+                <!-- Labo Statistique Loufoque (12 stats dynamiques) -->
+                <div class="bg-gradient-to-r from-slate-800 via-slate-800/95 to-amber-950/30 p-5 rounded-xl border border-amber-500/30 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center">
+                            <i class="fa-solid fa-flask-vial mr-2"></i> Labo Statistique & Équivalences Absurdes
+                        </span>
+                        <button type="button" onclick="renderRandomWackyStat(true)" class="bg-slate-900 hover:bg-slate-700 text-amber-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-amber-500/30 transition-colors flex items-center space-x-1.5">
+                            <i class="fa-solid fa-shuffle"></i>
+                            <span>Autre stat</span>
+                        </button>
+                    </div>
+                    <p id="wackyStatText" class="text-sm md:text-base text-slate-100 leading-relaxed pt-1">-</p>
+                    <p id="wackyStatSub" class="text-[11px] text-slate-400 font-mono mt-2">-</p>
+                </div>
+
+            </div> <!-- Fin dash-sub-nutrilab -->
         </div>
 
         <!-- ================= TAB: MEALS ================= -->
@@ -1400,7 +1505,7 @@
             if (!select) return;
             const fallbackAliases = [
                 { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash (Rapide recommandé)' },
-                { id: 'gemini-flash-latest', label: 'gemini-flash-latest (Alias Flash)' }
+                { id: 'gemini-2.5-flash-lite', label: 'gemini-2.5-flash-lite (Ultra-rapide)' }
             ];
             let optionsHtml = '';
             if (models && models.length > 0) {
@@ -1436,7 +1541,7 @@
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 const rawModels = data.models || [];
-                const excludedKeywords = ['embedding', 'imagen', 'veo', 'aqa', 'tts', 'robotics', 'computer-use', 'bisect'];
+                const excludedKeywords = ['embedding', 'imagen', 'veo', 'aqa', 'tts', 'robotics', 'computer-use', 'bisect', 'gemma', 'latest', 'deep-research'];
                 const compatible = rawModels
                     .filter(m =>
                         Array.isArray(m.supportedGenerationMethods) &&
@@ -1566,6 +1671,7 @@
             renderBackpack();
             renderHistoryTab();
             renderDailySuggestionsBox();
+            renderNutriLabDashboard();
             try { updateCharts(); } catch (e) {}
             updateSyncIndicator();
         }
@@ -2034,6 +2140,7 @@ Génère le briefing du jour (${getTodayStr()}) en JSON concis et actionnable.`;
                 protein: Math.round(Number(mealObj.protein) || 0),
                 carbs: Math.round(Number(mealObj.carbs) || 0),
                 fat: Math.round(Number(mealObj.fat) || 0),
+                micros: mealObj.micros || null,
                 source: mealObj.source || 'Manuel',
                 time: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
             };
@@ -2559,10 +2666,26 @@ JSON uniquement.`;
                         protein: { type: "INTEGER", description: "Protéines (g)" },
                         carbs: { type: "INTEGER", description: "Glucides (g)" },
                         fat: { type: "INTEGER", description: "Lipides (g)" },
-                        calibration_note: { type: "STRING", description: "1 phrase courte sur portions et étalon" }
+                        calibration_note: { type: "STRING", description: "1 phrase courte sur portions et étalon" },
+                        micros: {
+                            type: "OBJECT",
+                            properties: {
+                                iron_mg: { type: "NUMBER" },
+                                zinc_mg: { type: "NUMBER" },
+                                magnesium_mg: { type: "NUMBER" },
+                                calcium_mg: { type: "NUMBER" },
+                                potassium_mg: { type: "NUMBER" },
+                                sodium_mg: { type: "NUMBER" },
+                                vit_b12_ug: { type: "NUMBER" },
+                                vit_d_ug: { type: "NUMBER" },
+                                vit_c_mg: { type: "NUMBER" },
+                                omega3_g: { type: "NUMBER" },
+                                fiber_g: { type: "NUMBER" }
+                            }
+                        }
                     },
-                    required: ["name", "weight_g", "calories", "protein", "carbs", "fat", "calibration_note"]
-                }, 1024)
+                    required: ["name", "weight_g", "calories", "protein", "carbs", "fat", "calibration_note", "micros"]
+                }, 1536)
             };
 
             try {
@@ -2616,6 +2739,7 @@ JSON uniquement.`;
                 protein: document.getElementById('aiEditPro').value,
                 carbs: document.getElementById('aiEditCarbs').value,
                 fat: document.getElementById('aiEditFat').value,
+                micros: pendingAiMeal?.micros || null,
                 source: 'IA Photo'
             }, isFav);
 
@@ -3606,6 +3730,299 @@ Fournis une analyse structurée (JSON) : dépense quotidienne estimée (kcal/j),
                 toast.classList.remove('show');
                 setTimeout(() => toast.remove(), 250);
             }, 3000);
+        }
+
+        // --- SUB-VIEW DASHBOARD NAVIGATION ---
+        function switchDashboardView(view) {
+            const ov = document.getElementById('dash-sub-overview');
+            const nl = document.getElementById('dash-sub-nutrilab');
+            const btnOv = document.getElementById('btnSubOverview');
+            const btnNl = document.getElementById('btnSubNutrilab');
+            if (!ov || !nl) return;
+
+            if (view === 'nutrilab') {
+                ov.classList.add('hidden');
+                nl.classList.remove('hidden');
+                btnNl.className = 'px-3 py-1 rounded-md bg-emerald-600 text-white transition-colors';
+                btnOv.className = 'px-3 py-1 rounded-md text-slate-400 hover:text-white transition-colors';
+                renderNutriLabDashboard();
+            } else {
+                nl.classList.add('hidden');
+                ov.classList.remove('hidden');
+                btnOv.className = 'px-3 py-1 rounded-md bg-emerald-600 text-white transition-colors';
+                btnNl.className = 'px-3 py-1 rounded-md text-slate-400 hover:text-white transition-colors';
+            }
+        }
+
+        // --- MICRONUTRIENT ENGINE (IA + Rétroactif sur tout l'historique) ---
+        const MICRO_TARGETS = [
+            { key: 'iron_mg', label: 'Fer', unit: 'mg', target: 14, color: 'bg-rose-500' },
+            { key: 'zinc_mg', label: 'Zinc', unit: 'mg', target: 14, color: 'bg-indigo-400' },
+            { key: 'magnesium_mg', label: 'Magnésium', unit: 'mg', target: 420, color: 'bg-emerald-400' },
+            { key: 'calcium_mg', label: 'Calcium', unit: 'mg', target: 1000, color: 'bg-sky-400' },
+            { key: 'potassium_mg', label: 'Potassium', unit: 'mg', target: 3500, color: 'bg-teal-400' },
+            { key: 'sodium_mg', label: 'Sodium', unit: 'mg', target: 2200, color: 'bg-amber-400' },
+            { key: 'vit_b12_ug', label: 'Vitamine B12', unit: 'µg', target: 4.0, color: 'bg-purple-400' },
+            { key: 'vit_d_ug', label: 'Vitamine D', unit: 'µg', target: 15, color: 'bg-yellow-400' },
+            { key: 'vit_c_mg', label: 'Vitamine C', unit: 'mg', target: 110, color: 'bg-orange-400' },
+            { key: 'omega3_g', label: 'Oméga-3', unit: 'g', target: 2.0, color: 'bg-cyan-400' },
+            { key: 'fiber_g', label: 'Fibres', unit: 'g', target: 35, color: 'bg-lime-400' }
+        ];
+
+        function estimateMicrosForMeal(meal) {
+            if (meal.micros && typeof meal.micros === 'object' && meal.micros.iron_mg !== undefined) {
+                return meal.micros;
+            }
+            const name = (meal.name || '').toLowerCase();
+            const kcal = Number(meal.calories) || 0;
+            const pro = Number(meal.protein) || 0;
+            const carbs = Number(meal.carbs) || 0;
+            const fat = Number(meal.fat) || 0;
+            const scale = Math.max(0.2, kcal / 500);
+
+            const m = {
+                iron_mg: (pro * 0.14) + (carbs * 0.025),
+                zinc_mg: (pro * 0.13) + (fat * 0.04),
+                magnesium_mg: (carbs * 0.65) + (fat * 1.4) + (pro * 0.8),
+                calcium_mg: (pro * 3.2) + (55 * scale),
+                potassium_mg: (carbs * 4.5) + (pro * 5.5),
+                sodium_mg: 380 * scale,
+                vit_b12_ug: 0.2 * scale,
+                vit_d_ug: 0.4 * scale,
+                vit_c_mg: 12 * scale,
+                omega3_g: fat * 0.035,
+                fiber_g: carbs * 0.11
+            };
+
+            if (/avoine|oat|muesli|granola/.test(name)) { m.iron_mg += 2.2; m.magnesium_mg += 65; m.zinc_mg += 1.8; m.fiber_g += 5; }
+            if (/tofu|tempeh|soja|edamame/.test(name)) { m.iron_mg += 3.5; m.calcium_mg += 220; m.magnesium_mg += 55; m.zinc_mg += 1.6; }
+            if (/lentille|pois chiche|haricot|fève|houmous/.test(name)) { m.iron_mg += 3.8; m.fiber_g += 8; m.potassium_mg += 350; m.zinc_mg += 1.5; }
+            if (/cacahuète|amande|noix|noisette|cajou|tahini|sésame|courge/.test(name)) { m.magnesium_mg += 85; m.zinc_mg += 1.8; m.omega3_g += 0.9; m.iron_mg += 1.5; }
+            if (/chia|lin/.test(name)) { m.omega3_g += 2.4; m.calcium_mg += 120; m.fiber_g += 7; m.magnesium_mg += 60; }
+            if (/oeuf|œuf|omelette/.test(name)) { m.vit_b12_ug += 1.3; m.vit_d_ug += 2.2; m.zinc_mg += 1.3; m.iron_mg += 1.4; }
+            if (/fromage|skyr|yaourt|lait|comté|parmesan|mozzarella|feta/.test(name)) { m.calcium_mg += 280; m.vit_b12_ug += 1.1; m.zinc_mg += 1.4; m.sodium_mg += 240; }
+            if (/banane|kiwi|orange|mandarine|citron|fraise|mangue|pomme/.test(name)) { m.vit_c_mg += 45; m.potassium_mg += 380; m.fiber_g += 3; }
+            if (/épinard|brocoli|chou|kale|avocat|tomate|patate douce/.test(name)) { m.vit_c_mg += 35; m.potassium_mg += 450; m.iron_mg += 1.8; m.magnesium_mg += 40; }
+            if (/chocolat|cacao/.test(name)) { m.magnesium_mg += 70; m.iron_mg += 2.4; }
+            if (/levure maltée|spiruline/.test(name)) { m.vit_b12_ug += 2.5; m.iron_mg += 2.0; }
+
+            return m;
+        }
+
+        function aggregateNutritionWindow(daysLimit) {
+            const allDates = Object.keys(appState.history).sort().reverse();
+            const targetDates = daysLimit === 'all' ? allDates : allDates.slice(0, Number(daysLimit));
+            const activeMealDates = targetDates.filter(d => (appState.history[d].meals || []).length > 0);
+            const divisor = Math.max(1, activeMealDates.length);
+
+            const totals = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+            MICRO_TARGETS.forEach(t => totals[t.key] = 0);
+
+            activeMealDates.forEach(d => {
+                (appState.history[d].meals || []).forEach(meal => {
+                    totals.kcal += Number(meal.calories || 0);
+                    totals.protein += Number(meal.protein || 0);
+                    totals.carbs += Number(meal.carbs || 0);
+                    totals.fat += Number(meal.fat || 0);
+                    const m = estimateMicrosForMeal(meal);
+                    MICRO_TARGETS.forEach(t => {
+                        totals[t.key] += Number(m[t.key] || 0);
+                    });
+                });
+            });
+
+            const dailyAvg = {};
+            Object.keys(totals).forEach(k => {
+                dailyAvg[k] = activeMealDates.length > 0 ? totals[k] / divisor : 0;
+            });
+
+            return { activeDays: activeMealDates.length, totals, dailyAvg };
+        }
+
+        let lastWackyIdx = -1;
+
+        function renderNutriLabDashboard() {
+            const grid = document.getElementById('micronutrientsGrid');
+            if (!grid) return;
+
+            const periodVal = document.getElementById('nutriPeriodSelect')?.value || '7';
+            const { activeDays, dailyAvg } = aggregateNutritionWindow(periodVal);
+            const stats7d = aggregateNutritionWindow(7);
+            const statsAll = aggregateNutritionWindow('all');
+
+            let coverageSum = 0;
+            grid.innerHTML = MICRO_TARGETS.map(item => {
+                const val = dailyAvg[item.key] || 0;
+                const pct = Math.min(130, Math.round((val / item.target) * 100));
+                if (item.key !== 'sodium_mg') coverageSum += Math.min(100, pct);
+
+                const isLow = item.key !== 'sodium_mg' && pct < 75;
+                const isHighSodium = item.key === 'sodium_mg' && val > 2600;
+                const statusColor = (isLow || isHighSodium) ? 'text-amber-400' : 'text-emerald-400';
+                const displayVal = val >= 100 ? Math.round(val) : val.toFixed(1);
+
+                return `
+                <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-700/80 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-semibold text-slate-200">${item.label}</span>
+                        <span class="text-[11px] font-mono font-bold ${statusColor}">${pct}%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                        <div class="${item.color} h-1.5 rounded-full transition-all" style="width: ${Math.min(100, pct)}%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                        <span>${displayVal} ${item.unit}</span>
+                        <span>Cible ${item.target}${item.unit}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const densityScore = activeDays > 0 ? Math.round(coverageSum / (MICRO_TARGETS.length - 1)) : 0;
+            document.getElementById('microDensityScore').innerText = activeDays > 0 ? `${densityScore} / 100` : 'En attente de repas';
+
+            document.getElementById('radarDaysCount').innerText = `${stats7d.activeDays}j actifs / 7j`;
+            const d7 = stats7d.dailyAvg;
+            const currentW = getTodayData().weight || appState.profile.weight || 64;
+            const greenList = [];
+            const redList = [];
+
+            if (d7.iron_mg < 12) greenList.push({ icon: 'fa-seedling', title: 'Lentilles + Kiwi / Agrumes', desc: 'Boost Fer + Vit. C (absorption x3)' });
+            if (d7.magnesium_mg < 390) greenList.push({ icon: 'fa-bolt', title: 'Graines de courge & Cacao', desc: 'Recharge Magnésium nerveux' });
+            if (d7.protein < currentW * 1.75) greenList.push({ icon: 'fa-dumbbell', title: 'Tofu ferme / Tempeh / Œufs', desc: `Cap ${appState.profile.targetWeight || 69} kg (${Math.round(d7.protein)}g/j)` });
+            if (d7.omega3_g < 1.7) greenList.push({ icon: 'fa-fish-fins', title: 'Graines de Chia / Noix', desc: 'Oméga-3 anti-inflammatoire' });
+            if (d7.vit_b12_ug < 3.2) greenList.push({ icon: 'fa-capsules', title: 'Levure maltée / Laitiers', desc: 'Soutien Vitamine B12' });
+            if (d7.calcium_mg < 850) greenList.push({ icon: 'fa-bone', title: 'Tofu calcium / Fromage sec', desc: 'Solidité osseuse sous charge' });
+
+            if (greenList.length === 0) {
+                greenList.push({ icon: 'fa-wheat-awn', title: 'Flocons d’avoine + PB', desc: 'Maintien surplus propre' });
+                greenList.push({ icon: 'fa-egg', title: 'Œufs entiers & Skyr', desc: 'Profil acides aminés complet' });
+            }
+
+            if (d7.sodium_mg > 2500) redList.push({ icon: 'fa-droplet', title: 'Sauces salées & Plats indus', desc: `Sodium haut (${Math.round(d7.sodium_mg)} mg/j)` });
+            if (d7.fiber_g < 24 && stats7d.activeDays > 0) redList.push({ icon: 'fa-bread-slice', title: 'Céréales raffinées blanches', desc: 'Trop pauvres en fibres & micros' });
+            if (d7.fat > 115) redList.push({ icon: 'fa-fire-flame-curved', title: 'Fritures & Excès d’huiles', desc: 'Digestion lente avant séance' });
+            if (d7.kcal > 0 && d7.kcal < calculateBMR() + 150) redList.push({ icon: 'fa-battery-quarter', title: 'Repas trop peu denses (<450 kcal)', desc: 'Freine la prise de masse' });
+            if (d7.vit_c_mg < 75 && stats7d.activeDays > 0) redList.push({ icon: 'fa-mug-hot', title: 'Thé/Café pendant le repas', desc: 'Freine l’absorption du fer végétal' });
+
+            if (redList.length === 0) {
+                redList.push({ icon: 'fa-candy-cane', title: 'Sucres rapides isolés', desc: 'Pics glycémiques sans protéines' });
+                redList.push({ icon: 'fa-wine-glass-empty', title: 'Calories liquides vides', desc: 'Zéro densité micronutritionnelle' });
+            }
+
+            document.getElementById('radarGreenCards').innerHTML = greenList.slice(0, 4).map(c => `
+                <div class="bg-slate-900/90 border border-emerald-500/25 rounded-lg p-2.5 flex items-start space-x-2.5">
+                    <div class="w-7 h-7 rounded bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid ${c.icon} text-xs"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-emerald-300 leading-tight">${c.title}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">${c.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('radarRedCards').innerHTML = redList.slice(0, 4).map(c => `
+                <div class="bg-slate-900/90 border border-red-500/25 rounded-lg p-2.5 flex items-start space-x-2.5">
+                    <div class="w-7 h-7 rounded bg-red-500/15 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <i class="fa-solid ${c.icon} text-xs"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-red-300 leading-tight">${c.title}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">${c.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            window._nutriLabCache = { statsAll, stats7d, currentW };
+            renderRandomWackyStat(false);
+        }
+
+        function renderRandomWackyStat(forceNext = false) {
+            const textEl = document.getElementById('wackyStatText');
+            const subEl = document.getElementById('wackyStatSub');
+            if (!textEl || !window._nutriLabCache) return;
+
+            const { statsAll, stats7d, currentW } = window._nutriLabCache;
+            const tot = statsAll.totals;
+            const kcalTotal = Math.max(2400, Math.round(tot.kcal));
+            const proTotal = Math.max(120, Math.round(tot.protein));
+            const carbsTotal = Math.max(250, Math.round(tot.carbs));
+            const fiberTotal = Math.max(35, Math.round(tot.fiber_g));
+
+            const gobiKm = Math.round(kcalTotal / 185);
+            const gobiPct = ((gobiKm / 5500) * 100).toFixed(1);
+            const pbJars = (kcalTotal / 2950).toFixed(1);
+            const pbKg = (pbJars * 0.5).toFixed(1);
+            const tofuBlocks = Math.round(proTotal / 24);
+            const tofuMeters = (tofuBlocks * 0.045).toFixed(1);
+            const targetW = Number(appState.profile.targetWeight) || 69;
+            const dailySurplus = Math.max(250, Number(appState.profile.calDelta) || 300);
+            const daysToTarget = Math.max(1, Math.round((Math.max(0.5, targetW - currentW) * 7700) / dailySurplus));
+            const headlampHours = Math.max(8, Math.round(((stats7d.totals.magnesium_mg || 2500) + (stats7d.totals.potassium_mg || 18000)) / 950));
+            const montBlancClimbs = Math.max(1, ((stats7d.totals.kcal || 14000) / 4200).toFixed(1));
+            const freezeDriedKg = (kcalTotal / 5000).toFixed(1);
+            const oatBowls = Math.round(carbsTotal / 62);
+            const eggsEq = Math.round(proTotal / 6.5);
+            const boilingLiters = Math.round(kcalTotal / 100);
+
+            const wackyPool = [
+                {
+                    text: `L'énergie cumulée dans ton journal suffirait à tracter ton chariot sur <strong class="text-amber-400">${gobiKm} km</strong> dans le désert de Gobi, soit <strong class="text-emerald-400">${gobiPct} %</strong> du trajet vers Luang Prabang.`,
+                    sub: `Base de calcul : ~185 kcal/km en traction chariot chargé`
+                },
+                {
+                    text: `Depuis le lancement de l'app, tu as avalé l'équivalent calorique de <strong class="text-amber-400">${pbJars} pots de beurre de cacahuète</strong> de 500 g (soit <strong class="text-emerald-400">${pbKg} kg</strong> de carburant pur).`,
+                    sub: `Étalon : 590 kcal / 100g de beurre de cacahuète pur`
+                },
+                {
+                    text: `Tes protéines cumulées représentent <strong class="text-emerald-400">${tofuBlocks} blocs de tofu ferme</strong> empilés les uns sur les autres, formant une tour de <strong class="text-amber-400">${tofuMeters} mètres</strong>.`,
+                    sub: `Étalon : 24 g de protéines et 4,5 cm d'épaisseur par bloc`
+                },
+                {
+                    text: `À ton rythme actuel de surplus calorique, tu franchiras la barre des <strong class="text-blue-400">${targetW.toFixed(1)} kg</strong> dans environ <strong class="text-emerald-400">${daysToTarget} jours</strong>.`,
+                    sub: `Modèle thermodynamique : ~7 700 kcal par kilo de masse corporelle`
+                },
+                {
+                    text: `Avec <strong class="text-lime-400">${fiberTotal} g de fibres</strong> enregistrés au total, ton système digestif est officiellement blindé pour les rations lyophilisées du plateau tibétain.`,
+                    sub: `Indice de résistance intestinale : Niveau Expédition`
+                },
+                {
+                    text: `Tes électrolytes (Magnésium + Potassium) cumulés sur 7 jours suffiraient théoriquement à alimenter une lampe frontale en mode éco pendant <strong class="text-amber-400">${headlampHours} heures</strong>.`,
+                    sub: `Bio-batterie humaine calibrée sur tes apports minéraux`
+                },
+                {
+                    text: `L'énergie enregistrée cette semaine couvrirait l'effort physique de <strong class="text-emerald-400">${montBlancClimbs} ascensions complètes</strong> du Mont Blanc avec sac à dos.`,
+                    sub: `Étalon : ~4 200 kcal par ascension +3 800 m D+`
+                },
+                {
+                    text: `Si toutes les calories de ton historique étaient compressées en briques de survie à 500 kcal/100g, cela pèserait <strong class="text-amber-400">${freezeDriedKg} kg</strong> dans ton chariot.`,
+                    sub: `Densité maximale expédition polaire / aride`
+                },
+                {
+                    text: `L'ensemble de tes glucides enregistrés équivaut à <strong class="text-blue-400">${oatBowls} bols géants</strong> de 100 g de flocons d'avoine.`,
+                    sub: `Carburant glycogène pour Handstand, Levers & portage`
+                },
+                {
+                    text: `Ton total de protéines cumulées équivaut à <strong class="text-amber-400">${eggsEq} œufs bio</strong> (de quoi ouvrir une ferme avicole au Kirghizistan).`,
+                    sub: `Étalon : 6,5 g de protéines complètes par œuf`
+                },
+                {
+                    text: `Convertie en chaleur pure, l'énergie totale de tes repas pourrait faire bouillir <strong class="text-rose-400">${boilingLiters} litres</strong> d'eau glacée à 0 °C au bivouac.`,
+                    sub: `Thermodynamique : 100 kcal pour porter 1 L d'eau à 100 °C`
+                },
+                {
+                    text: `Ton équilibre hydrique Potassium/Sodium de la semaine te classe dans la catégorie <strong class="text-emerald-400">Chameau du Taklamakan</strong>.`,
+                    sub: `Ratio électrolytique optimisé pour l'endurance en milieu sec`
+                }
+            ];
+
+            if (forceNext || lastWackyIdx === -1) {
+                let next = Math.floor(Math.random() * wackyPool.length);
+                if (next === lastWackyIdx) next = (next + 1) % wackyPool.length;
+                lastWackyIdx = next;
+            }
+            textEl.innerHTML = wackyPool[lastWackyIdx].text;
+            subEl.innerText = wackyPool[lastWackyIdx].sub;
         }
     </script>
 </body>
