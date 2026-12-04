@@ -3756,18 +3756,71 @@ Fournis une analyse structurée (JSON) : dépense quotidienne estimée (kcal/j),
 
         // --- MICRONUTRIENT ENGINE (IA + Rétroactif sur tout l'historique) ---
         const MICRO_TARGETS = [
-            { key: 'iron_mg', label: 'Fer', unit: 'mg', target: 14, color: 'bg-rose-500' },
-            { key: 'zinc_mg', label: 'Zinc', unit: 'mg', target: 14, color: 'bg-indigo-400' },
-            { key: 'magnesium_mg', label: 'Magnésium', unit: 'mg', target: 420, color: 'bg-emerald-400' },
-            { key: 'calcium_mg', label: 'Calcium', unit: 'mg', target: 1000, color: 'bg-sky-400' },
-            { key: 'potassium_mg', label: 'Potassium', unit: 'mg', target: 3500, color: 'bg-teal-400' },
-            { key: 'sodium_mg', label: 'Sodium', unit: 'mg', target: 2200, color: 'bg-amber-400' },
-            { key: 'vit_b12_ug', label: 'Vitamine B12', unit: 'µg', target: 4.0, color: 'bg-purple-400' },
-            { key: 'vit_d_ug', label: 'Vitamine D', unit: 'µg', target: 15, color: 'bg-yellow-400' },
-            { key: 'vit_c_mg', label: 'Vitamine C', unit: 'mg', target: 110, color: 'bg-orange-400' },
-            { key: 'omega3_g', label: 'Oméga-3', unit: 'g', target: 2.0, color: 'bg-cyan-400' },
-            { key: 'fiber_g', label: 'Fibres', unit: 'g', target: 35, color: 'bg-lime-400' }
+            {
+                key: 'iron_mg', label: 'Fer', unit: 'mg', target: 14, max: 45, color: 'bg-rose-500',
+                boostFoods: ['Lentilles', 'Tofu ferme', 'Graines de courge', 'Cacao pur (+ kiwi)'],
+                excessTip: 'Limite haute (45 mg) dépassée : vérifier compléments/spiruline.'
+            },
+            {
+                key: 'zinc_mg', label: 'Zinc', unit: 'mg', target: 14, max: 40, color: 'bg-indigo-400',
+                boostFoods: ['Graines de courge', 'Flocons d’avoine', 'Tempeh', 'Noix de cajou'],
+                excessTip: 'Limite haute (40 mg) dépassée : freiner compléments/graines concentrées.'
+            },
+            {
+                key: 'magnesium_mg', label: 'Magnésium', unit: 'mg', target: 420, max: 750, color: 'bg-emerald-400',
+                boostFoods: ['Cacao / chocolat noir', 'Amandes', 'Flocons d’avoine', 'Graines de chia'],
+                excessTip: 'Apport très élevé (> 750 mg) : surveiller la tolérance digestive.'
+            },
+            {
+                key: 'calcium_mg', label: 'Calcium', unit: 'mg', target: 1000, max: 2500, color: 'bg-sky-400',
+                boostFoods: ['Tofu au calcium', 'Skyr / yaourt grec', 'Comté / parmesan', 'Graines de chia'],
+                excessTip: 'Limite haute (2500 mg) dépassée : modérer cumul laitages + tofu calcium.'
+            },
+            {
+                key: 'potassium_mg', label: 'Potassium', unit: 'mg', target: 3500, max: 6000, color: 'bg-teal-400',
+                boostFoods: ['Banane', 'Patate douce', 'Avocat', 'Lentilles', 'Épinards'],
+                excessTip: 'Apport très élevé (> 6000 mg) : bien répartir sur la journée.'
+            },
+            {
+                key: 'sodium_mg', label: 'Sodium', unit: 'mg', target: 2200, max: 2600, color: 'bg-amber-400',
+                boostFoods: ['Sel iodé', 'Fromage affiné', 'Olives', 'Bouillon'],
+                excessTip: 'Excès (> 2600 mg) : freiner sauces salées, pain & fromages.'
+            },
+            {
+                key: 'vit_b12_ug', label: 'Vitamine B12', unit: 'µg', target: 4.0, max: null, color: 'bg-purple-400',
+                boostFoods: ['Œufs entiers', 'Levure maltée enrichie', 'Skyr / fromage'],
+                excessTip: ''
+            },
+            {
+                key: 'vit_d_ug', label: 'Vitamine D', unit: 'µg', target: 15, max: 100, color: 'bg-yellow-400',
+                boostFoods: ['Œufs entiers (jaune)', 'Laitages enrichis', 'Exposition soleil'],
+                excessTip: 'Limite haute (100 µg / 4000 UI) dépassée : réduire la supplémentation.'
+            },
+            {
+                key: 'vit_c_mg', label: 'Vitamine C', unit: 'mg', target: 110, max: 2000, color: 'bg-orange-400',
+                boostFoods: ['Kiwi', 'Orange / agrumes', 'Poivron cru', 'Brocoli'],
+                excessTip: 'Limite haute (2000 mg) dépassée : réduire la supplémentation.'
+            },
+            {
+                key: 'omega3_g', label: 'Oméga-3', unit: 'g', target: 2.0, max: 5.0, color: 'bg-cyan-400',
+                boostFoods: ['Graines de chia', 'Graines de lin moulues', 'Noix', 'Huile de colza'],
+                excessTip: 'Seuil haut (5 g) dépassé : modérer huiles concentrées / compléments.'
+            },
+            {
+                key: 'fiber_g', label: 'Fibres', unit: 'g', target: 35, max: 65, color: 'bg-lime-400',
+                boostFoods: ['Flocons d’avoine', 'Lentilles / pois chiches', 'Graines de chia', 'Fruits entiers'],
+                excessTip: 'Seuil confort (> 65 g) dépassé : risque de ballonnements à l’effort.'
+            }
         ];
+
+        function filterAvoidedFoods(foodList) {
+            const rawAvoid = (appState.profile?.avoidIngredients || '').toLowerCase();
+            if (!rawAvoid.trim()) return foodList;
+            const tokens = rawAvoid.split(/[,;/]+/).map(s => s.trim()).filter(s => s.length >= 3);
+            if (tokens.length === 0) return foodList;
+            const filtered = foodList.filter(f => !tokens.some(tok => f.toLowerCase().includes(tok)));
+            return filtered.length > 0 ? filtered : foodList;
+        }
 
         function estimateMicrosForMeal(meal) {
             if (meal.micros && typeof meal.micros === 'object' && meal.micros.iron_mg !== undefined) {
@@ -3853,27 +3906,57 @@ Fournis une analyse structurée (JSON) : dépense quotidienne estimée (kcal/j),
             let coverageSum = 0;
             grid.innerHTML = MICRO_TARGETS.map(item => {
                 const val = dailyAvg[item.key] || 0;
-                const pct = Math.min(130, Math.round((val / item.target) * 100));
+                const pct = Math.round((val / item.target) * 100);
                 if (item.key !== 'sodium_mg') coverageSum += Math.min(100, pct);
 
-                const isLow = item.key !== 'sodium_mg' && pct < 75;
-                const isHighSodium = item.key === 'sodium_mg' && val > 2600;
-                const statusColor = (isLow || isHighSodium) ? 'text-amber-400' : 'text-emerald-400';
+                const isExcess = activeDays > 0 && item.max !== null && val > item.max;
+                const isDeficient = activeDays > 0 && (
+                    item.key === 'sodium_mg' ? pct < 50 : pct < 75
+                );
+
+                let statusColor = 'text-emerald-400';
+                let borderClass = 'border-slate-700/80';
+                let barColor = item.color;
+                let actionHtml = '';
+
+                if (isExcess) {
+                    statusColor = 'text-red-400';
+                    borderClass = 'border-red-500/50 bg-red-950/15';
+                    barColor = 'bg-red-500';
+                    actionHtml = `
+                        <div class="mt-2 pt-1.5 border-t border-red-500/20 text-[10px] text-red-300 leading-snug">
+                            <i class="fa-solid fa-triangle-exclamation mr-1 text-red-400"></i>${item.excessTip}
+                        </div>`;
+                } else if (isDeficient) {
+                    statusColor = 'text-amber-400';
+                    borderClass = 'border-amber-500/40 bg-amber-950/10';
+                    barColor = 'bg-amber-400';
+                    const safeFoods = filterAvoidedFoods(item.boostFoods).slice(0, 3).join(', ');
+                    actionHtml = `
+                        <div class="mt-2 pt-1.5 border-t border-amber-500/20 text-[10px] text-amber-200/90 leading-snug">
+                            <span class="text-emerald-400 font-semibold"><i class="fa-solid fa-plus-circle mr-1"></i>Favoriser :</span>${safeFoods}
+                        </div>`;
+                }
+
                 const displayVal = val >= 100 ? Math.round(val) : val.toFixed(1);
+                const maxLabel = item.max !== null ? ` • Max ${item.max}${item.unit}` : ' • Sans plafond';
 
                 return `
-                <div class="bg-slate-900/90 p-3 rounded-lg border border-slate-700/80 space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs font-semibold text-slate-200">${item.label}</span>
-                        <span class="text-[11px] font-mono font-bold ${statusColor}">${pct}%</span>
+                <div class="bg-slate-900/90 p-3 rounded-lg border ${borderClass} flex flex-col justify-between">
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between items-center gap-1">
+                            <span class="text-xs font-semibold text-slate-200">${item.label}</span>
+                            <span class="text-[11px] font-mono font-bold ${statusColor}">${pct}%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                            <div class="${barColor} h-1.5 rounded-full transition-all" style="width: ${Math.min(100, pct)}%"></div>
+                        </div>
+                        <div class="flex flex-wrap justify-between gap-x-1 text-[10px] text-slate-400 font-mono">
+                            <span class="text-slate-200 font-semibold">${displayVal} ${item.unit}</span>
+                            <span>Cible ${item.target}${maxLabel}</span>
+                        </div>
                     </div>
-                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                        <div class="${item.color} h-1.5 rounded-full transition-all" style="width: ${Math.min(100, pct)}%"></div>
-                    </div>
-                    <div class="flex justify-between text-[10px] text-slate-400 font-mono">
-                        <span>${displayVal} ${item.unit}</span>
-                        <span>Cible ${item.target}${item.unit}</span>
-                    </div>
+                    ${actionHtml}
                 </div>`;
             }).join('');
 
@@ -3898,8 +3981,10 @@ Fournis une analyse structurée (JSON) : dépense quotidienne estimée (kcal/j),
                 greenList.push({ icon: 'fa-egg', title: 'Œufs entiers & Skyr', desc: 'Profil acides aminés complet' });
             }
 
-            if (d7.sodium_mg > 2500) redList.push({ icon: 'fa-droplet', title: 'Sauces salées & Plats indus', desc: `Sodium haut (${Math.round(d7.sodium_mg)} mg/j)` });
-            if (d7.fiber_g < 24 && stats7d.activeDays > 0) redList.push({ icon: 'fa-bread-slice', title: 'Céréales raffinées blanches', desc: 'Trop pauvres en fibres & micros' });
+            if (d7.sodium_mg > 2600) redList.push({ icon: 'fa-droplet', title: 'Sauces salées & Plats indus', desc: `Sodium haut (${Math.round(d7.sodium_mg)} / 2600 mg)` });
+            if (d7.fiber_g > 65) redList.push({ icon: 'fa-wheat-awn-circle-exclamation', title: 'Excès de fibres (> 65 g/j)', desc: 'Alléger légumineuses/son avant séance' });
+            else if (d7.fiber_g < 24 && stats7d.activeDays > 0) redList.push({ icon: 'fa-bread-slice', title: 'Céréales raffinées blanches', desc: 'Trop pauvres en fibres & micros' });
+            if (d7.calcium_mg > 2500) redList.push({ icon: 'fa-bone', title: 'Cumul laitages + tofu calcium', desc: `Calcium haut (${Math.round(d7.calcium_mg)} / 2500 mg)` });
             if (d7.fat > 115) redList.push({ icon: 'fa-fire-flame-curved', title: 'Fritures & Excès d’huiles', desc: 'Digestion lente avant séance' });
             if (d7.kcal > 0 && d7.kcal < calculateBMR() + 150) redList.push({ icon: 'fa-battery-quarter', title: 'Repas trop peu denses (<450 kcal)', desc: 'Freine la prise de masse' });
             if (d7.vit_c_mg < 75 && stats7d.activeDays > 0) redList.push({ icon: 'fa-mug-hot', title: 'Thé/Café pendant le repas', desc: 'Freine l’absorption du fer végétal' });
